@@ -553,7 +553,7 @@ def FormPutObject(Key: str, Path: str, Header: dict = None, MultipartField: dict
 
             Encoder = MultipartEncoder(fields = { Key: Value for Key, Value in Fields.items() if Value is not None })
             Monitor = MultipartEncoderMonitor(Encoder, _Callback); Header['Content-Type'] = Monitor.content_type
-            Results = requests.post(url = 'https://%s/' % Options.Endpoint.removesuffix('/'), data = Monitor, headers = Header, timeout = Options.Timeout)
+            Results = requests.post(url = 'https://%s' % Options.Endpoint, data = Monitor, headers = Header, timeout = Options.Timeout)
 
         if not Results.ok:
             raise requests.exceptions.HTTPError('<Response [%s]> %s' % (Results.status_code, Results.text or None))
