@@ -112,6 +112,19 @@ def MergeDictionaries(Base: dict, Override: dict) -> DotAccessDict:
     return DotAccessDict(Base)
 
 
+def OmitEmptyKey(Values: dict, Keys: list) -> dict:
+    try:
+        Names  = [Key.lower() if isinstance(Key, str) else Key for Key in Keys]
+        Result = Values.copy()
+        for Key in list(Result):
+            Name = Key.lower() if isinstance(Key, str) else Key
+            if Name in Names and not Result[Key]:
+                del Result[Key]
+        return Result
+    except Exception:
+        return Values
+
+
 def ReadConfig(Path: str = None) -> DotAccessDict:
     '''
     Read Configuration from a JSON File.

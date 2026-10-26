@@ -417,8 +417,8 @@ def PutObject(Key: str = None, Url: str = None, Path: str = None, Data: str = No
     from oss2 import AnonymousAuth
 
     if not __package__:
-          from  Init import DotAccessDict, MergeDictionaries; from  Log import MakeErrorMessage; from  Aliyun import __EndPoint
-    else: from .Init import DotAccessDict, MergeDictionaries; from .Log import MakeErrorMessage; from .Aliyun import __EndPoint
+          from  Init import DotAccessDict, MergeDictionaries, OmitEmptyKey; from  Log import MakeErrorMessage; from  Aliyun import __EndPoint
+    else: from .Init import DotAccessDict, MergeDictionaries, OmitEmptyKey; from .Log import MakeErrorMessage; from .Aliyun import __EndPoint
 
     DftOpts = {
         'Region'  : '',
@@ -465,12 +465,12 @@ def PutObject(Key: str = None, Url: str = None, Path: str = None, Data: str = No
             Response['Result'] = Bucket.put_object(
                 key               = Key.removeprefix('/'),
                 data              = Data,
-                headers           = Header,
+                headers           = OmitEmptyKey(Header, ['X-Oss-Object-Acl']),
                 progress_callback = ProgressCallback
             ) if Data is not None else Bucket.put_object_from_file(
                 key               = Key.removeprefix('/'),
                 filename          = Path,
-                headers           = Header,
+                headers           = OmitEmptyKey(Header, ['X-Oss-Object-Acl']),
                 progress_callback = ProgressCallback
             )
         else:
@@ -484,12 +484,12 @@ def PutObject(Key: str = None, Url: str = None, Path: str = None, Data: str = No
             Response['Result'] = Bucket.put_object_with_url(
                 sign_url          = Url,
                 data              = Data,
-                headers           = Header,
+                headers           = OmitEmptyKey(Header, ['X-Oss-Object-Acl']),
                 progress_callback = ProgressCallback
             ) if Data is not None else Bucket.put_object_with_url_from_file(
                 sign_url          = Url,
                 filename          = Path,
-                headers           = Header,
+                headers           = OmitEmptyKey(Header, ['X-Oss-Object-Acl']),
                 progress_callback = ProgressCallback
             )
     except Exception as Error:
@@ -508,8 +508,8 @@ def FormPutObject(Key: str, Path: str, Header: dict = None, MultipartField: dict
     from requests_toolbelt.multipart.encoder import MultipartEncoder, MultipartEncoderMonitor
 
     if not __package__:
-          from  Init import DotAccessDict, MergeDictionaries; from  Log import MakeErrorMessage; from  Aliyun import __EndPoint
-    else: from .Init import DotAccessDict, MergeDictionaries; from .Log import MakeErrorMessage; from .Aliyun import __EndPoint
+          from  Init import DotAccessDict, MergeDictionaries, OmitEmptyKey; from  Log import MakeErrorMessage; from  Aliyun import __EndPoint
+    else: from .Init import DotAccessDict, MergeDictionaries, OmitEmptyKey; from .Log import MakeErrorMessage; from .Aliyun import __EndPoint
 
     DftOpts = {
         'Region'  : '',
@@ -551,9 +551,17 @@ def FormPutObject(Key: str, Path: str, Header: dict = None, MultipartField: dict
             Fields.setdefault('key' , (Key if Key is not None else '').removeprefix('/') or None)
             Fields.setdefault('file', (Path, File, _FormatContentType(Path = Path, Value = Header.get('Content-Type'))))
 
-            Encoder = MultipartEncoder(fields = { Key: Value for Key, Value in Fields.items() if Value is not None })
+            Encoder = MultipartEncoder(fields = OmitEmptyKey(
+                {Key: Value for Key, Value in Fields.items() if Value is not None},
+                ['key', 'X-Oss-Object-Acl'] if Options['Validate.EndPointProduct'] == 'Oss' else ['key']
+            ))
             Monitor = MultipartEncoderMonitor(Encoder, _Callback); Header['Content-Type'] = Monitor.content_type
-            Results = requests.post(url = 'https://%s' % Options.Endpoint, data = Monitor, headers = Header, timeout = Options.Timeout)
+            Results = requests.post(
+                url = 'https://%s' % Options.Endpoint,
+                data = Monitor,
+                headers = OmitEmptyKey(Header, ['X-Oss-Object-Acl']) if Options['Validate.EndPointProduct'] == 'Oss' else Header,
+                timeout = Options.Timeout
+            )
 
         if not Results.ok:
             raise requests.exceptions.HTTPError('<Response [%s]> %s' % (Results.status_code, Results.text or None))
@@ -572,8 +580,8 @@ def MultiPartPutObject(Key: str, Path: str, Header: dict = None, ProgressCallbac
     from oss2 import resumable_upload
 
     if not __package__:
-          from  Init import DotAccessDict, MergeDictionaries; from  Log import MakeErrorMessage; from  Aliyun import __EndPoint
-    else: from .Init import DotAccessDict, MergeDictionaries; from .Log import MakeErrorMessage; from .Aliyun import __EndPoint
+          from  Init import DotAccessDict, MergeDictionaries, OmitEmptyKey; from  Log import MakeErrorMessage; from  Aliyun import __EndPoint
+    else: from .Init import DotAccessDict, MergeDictionaries, OmitEmptyKey; from .Log import MakeErrorMessage; from .Aliyun import __EndPoint
 
     DftOpts = {
         'Region'  : '',
@@ -616,7 +624,7 @@ def MultiPartPutObject(Key: str, Path: str, Header: dict = None, ProgressCallbac
             bucket              = Bucket,
             key                 = Key.removeprefix('/'),
             filename            = Path,
-            headers             = Header,
+            headers             = OmitEmptyKey(Header, ['X-Oss-Object-Acl']),
             multipart_threshold = Options['Resumable.BlockSize'],
             part_size           = Options['Resumable.BlockSize'],
             num_threads         = Options['Resumable.Thread'],

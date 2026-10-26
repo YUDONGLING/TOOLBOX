@@ -90,8 +90,8 @@ def PutObject(Key: str = None, Url: str = None, Path: str = None, Data: str = No
     import requests
 
     if not __package__:
-          from  Init import DotAccessDict, MergeDictionaries; from  Log import MakeErrorMessage; from  Oss import _ValidateAndInitEndPoint, _ExtractResponse, PutObject as _PutObject
-    else: from .Init import DotAccessDict, MergeDictionaries; from .Log import MakeErrorMessage; from .Oss import _ValidateAndInitEndPoint, _ExtractResponse, PutObject as _PutObject
+          from  Init import DotAccessDict, MergeDictionaries, OmitEmptyKey; from  Log import MakeErrorMessage; from  Oss import _ValidateAndInitEndPoint, _ExtractResponse, PutObject as _PutObject
+    else: from .Init import DotAccessDict, MergeDictionaries, OmitEmptyKey; from .Log import MakeErrorMessage; from .Oss import _ValidateAndInitEndPoint, _ExtractResponse, PutObject as _PutObject
 
     DftOpts = {
         'Region'  : '',
@@ -186,7 +186,8 @@ def PutObject(Key: str = None, Url: str = None, Path: str = None, Data: str = No
                 'ContentLanguage'     : Header.get('Content-Language'),
                 'ContentLength'       : Header.get('Content-Length'),
                 'ContentMD5'          : Header.get('Content-MD5'),
-                'ServerSideEncryption': Header.get('X-Cos-Server-Side-Encryption')
+                'ServerSideEncryption': Header.get('X-Cos-Server-Side-Encryption'),
+                'ACL'                 : Header.get('X-Cos-Acl')
             }
 
             if Data is not None:
@@ -194,7 +195,7 @@ def PutObject(Key: str = None, Url: str = None, Path: str = None, Data: str = No
                     Bucket = Options.Bucket,
                     Key    = Key.removeprefix('/'),
                     Body   = _WrapPayload(Data),
-                    **Kwargs
+                    **OmitEmptyKey(Kwargs, ['Acl'])
                 ))
             else:
                 with open(Path, 'rb') as File:
@@ -202,11 +203,11 @@ def PutObject(Key: str = None, Url: str = None, Path: str = None, Data: str = No
                         Bucket = Options.Bucket,
                         Key    = Key.removeprefix('/'),
                         Body   = _Reader(File, os.path.getsize(Path)),
-                        **Kwargs
+                        **OmitEmptyKey(Kwargs, ['Acl'])
                     ))
         else:
             Result = _PutObject(
-                Key = Key, Url = Url, Path = Path, Data = Data, Header = Header, ProgressCallback = ProgressCallback, Options = Options
+                Key = Key, Url = Url, Path = Path, Data = Data, Header = OmitEmptyKey(Header, ['X-Cos-Acl']), ProgressCallback = ProgressCallback, Options = Options
             )
 
             if Result['Ec'] != 0:
@@ -225,8 +226,8 @@ def FormPutObject(Key: str, Path: str, Header: dict = None, MultipartField: dict
     Hint! Only Support to use Signed Policy and Generate Signature is NOT Available.
     '''
     if not __package__:
-          from  Oss import FormPutObject as _FormPutObject
-    else: from .Oss import FormPutObject as _FormPutObject
+          from  Init import OmitEmptyKey; from  Oss import FormPutObject as _FormPutObject
+    else: from .Init import OmitEmptyKey; from .Oss import FormPutObject as _FormPutObject
 
     Options = dict(Options or {})
     Options.setdefault('Validate.EndPointFunc'     , __EndPoint)
@@ -234,7 +235,7 @@ def FormPutObject(Key: str, Path: str, Header: dict = None, MultipartField: dict
     Options.setdefault('Validate.EndPointBucketKey', 'Cos.Bucket')
 
     return _FormPutObject(
-        Key = Key, Path = Path, Header = Header, MultipartField = MultipartField, ProgressCallback = ProgressCallback, Options = Options
+        Key = Key, Path = Path, Header = OmitEmptyKey(Header, ['X-Cos-Acl']), MultipartField = OmitEmptyKey(MultipartField, ['Acl']), ProgressCallback = ProgressCallback, Options = Options
     )
 
 
@@ -246,8 +247,8 @@ def MultiPartPutObject(Key: str, Path: str, Header: dict = None, ProgressCallbac
     import requests
 
     if not __package__:
-          from  Init import DotAccessDict, MergeDictionaries; from  Log import MakeErrorMessage; from  Oss import _ValidateAndInitEndPoint
-    else: from .Init import DotAccessDict, MergeDictionaries; from .Log import MakeErrorMessage; from .Oss import _ValidateAndInitEndPoint
+          from  Init import DotAccessDict, MergeDictionaries, OmitEmptyKey; from  Log import MakeErrorMessage; from  Oss import _ValidateAndInitEndPoint
+    else: from .Init import DotAccessDict, MergeDictionaries, OmitEmptyKey; from .Log import MakeErrorMessage; from .Oss import _ValidateAndInitEndPoint
 
     DftOpts = {
         'Region'  : '',
@@ -304,7 +305,8 @@ def MultiPartPutObject(Key: str, Path: str, Header: dict = None, ProgressCallbac
             ContentLength        = Header.get('Content-Length'),
             ContentMD5           = Header.get('Content-MD5'),
             ServerSideEncryption = Header.get('X-Cos-Server-Side-Encryption'),
-            progress_callback    = ProgressCallback
+            progress_callback    = ProgressCallback,
+            **OmitEmptyKey({'ACL': Header.get('X-Cos-Acl')}, ['Acl'])
         ))
     except Exception as Error:
         Response['Ec'] = 50000; Response['Em'] = MakeErrorMessage(Error, Code = Response['Ec']); return Response

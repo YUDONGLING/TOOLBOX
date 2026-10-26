@@ -139,8 +139,8 @@ def PutObject(Key: str = None, Url: str = None, Path: str = None, Data: str = No
     import requests
 
     if not __package__:
-          from  Init import DotAccessDict, MergeDictionaries; from  Log import MakeErrorMessage; from  Oss import _ValidateAndInitEndPoint, _ExtractResponse, PutObject as _PutObject
-    else: from .Init import DotAccessDict, MergeDictionaries; from .Log import MakeErrorMessage; from .Oss import _ValidateAndInitEndPoint, _ExtractResponse, PutObject as _PutObject
+          from  Init import DotAccessDict, MergeDictionaries, OmitEmptyKey; from  Log import MakeErrorMessage; from  Oss import _ValidateAndInitEndPoint, _ExtractResponse, PutObject as _PutObject
+    else: from .Init import DotAccessDict, MergeDictionaries, OmitEmptyKey; from .Log import MakeErrorMessage; from .Oss import _ValidateAndInitEndPoint, _ExtractResponse, PutObject as _PutObject
 
     DftOpts = {
         'Region'  : '',
@@ -200,9 +200,9 @@ def PutObject(Key: str = None, Url: str = None, Path: str = None, Data: str = No
                 content_encoding       = Header.get('Content-Encoding'),
                 content_language       = Header.get('Content-Language'),
                 content_type           = Header.get('Content-Type'),
-                acl                    = tos.convert_acl_type(Header.get('X-Tos-Acl')) if Header.get('X-Tos-Acl') else None,
                 server_side_encryption = Header.get('X-Tos-Server-Side-Encryption'),
-                data_transfer_listener = _AdaptCallback(ProgressCallback)
+                data_transfer_listener = _AdaptCallback(ProgressCallback),
+                **OmitEmptyKey({'acl': tos.convert_acl_type(Header.get('X-Tos-Acl')) if Header.get('X-Tos-Acl') else None}, ['Acl'])
             ) if Data is not None else Bucket.put_object_from_file(
                 bucket                 = Options.Bucket,
                 key                    = Key.removeprefix('/'),
@@ -215,13 +215,13 @@ def PutObject(Key: str = None, Url: str = None, Path: str = None, Data: str = No
                 content_encoding       = Header.get('Content-Encoding'),
                 content_language       = Header.get('Content-Language'),
                 content_type           = Header.get('Content-Type'),
-                acl                    = tos.convert_acl_type(Header.get('X-Tos-Acl')) if Header.get('X-Tos-Acl') else None,
                 server_side_encryption = Header.get('X-Tos-Server-Side-Encryption'),
-                data_transfer_listener = _AdaptCallback(ProgressCallback)
+                data_transfer_listener = _AdaptCallback(ProgressCallback),
+                **OmitEmptyKey({'acl': tos.convert_acl_type(Header.get('X-Tos-Acl')) if Header.get('X-Tos-Acl') else None}, ['Acl'])
             )
         else:
             Result = _PutObject(
-                Key = Key, Url = Url, Path = Path, Data = Data, Header = Header, ProgressCallback = ProgressCallback, Options = Options
+                Key = Key, Url = Url, Path = Path, Data = Data, Header = OmitEmptyKey(Header, ['X-Tos-Acl']), ProgressCallback = ProgressCallback, Options = Options
             )
 
             if Result['Ec'] != 0:
@@ -240,8 +240,8 @@ def FormPutObject(Key: str, Path: str, Header: dict = None, MultipartField: dict
     Hint! Only Support to use Signed Policy and Generate Signature is NOT Available.
     '''
     if not __package__:
-          from  Oss import FormPutObject as _FormPutObject
-    else: from .Oss import FormPutObject as _FormPutObject
+          from  Init import OmitEmptyKey; from  Oss import FormPutObject as _FormPutObject
+    else: from .Init import OmitEmptyKey; from .Oss import FormPutObject as _FormPutObject
 
     Options = dict(Options or {})
     Options.setdefault('Validate.EndPointFunc'     , __EndPoint)
@@ -249,7 +249,7 @@ def FormPutObject(Key: str, Path: str, Header: dict = None, MultipartField: dict
     Options.setdefault('Validate.EndPointBucketKey', 'Tos.Bucket')
 
     return _FormPutObject(
-        Key = Key, Path = Path, Header = Header, MultipartField = MultipartField, ProgressCallback = ProgressCallback, Options = Options
+        Key = Key, Path = Path, Header = OmitEmptyKey(Header, ['X-Tos-Acl']), MultipartField = OmitEmptyKey(MultipartField, ['X-Tos-Acl']), ProgressCallback = ProgressCallback, Options = Options
     )
 
 
@@ -261,8 +261,8 @@ def MultiPartPutObject(Key: str, Path: str, Header: dict = None, ProgressCallbac
     import requests
 
     if not __package__:
-          from  Init import DotAccessDict, MergeDictionaries; from  Log import MakeErrorMessage; from  Oss import _ValidateAndInitEndPoint
-    else: from .Init import DotAccessDict, MergeDictionaries; from .Log import MakeErrorMessage; from .Oss import _ValidateAndInitEndPoint
+          from  Init import DotAccessDict, MergeDictionaries, OmitEmptyKey; from  Log import MakeErrorMessage; from  Oss import _ValidateAndInitEndPoint
+    else: from .Init import DotAccessDict, MergeDictionaries, OmitEmptyKey; from .Log import MakeErrorMessage; from .Oss import _ValidateAndInitEndPoint
 
     DftOpts = {
         'Region'  : '',
@@ -314,11 +314,11 @@ def MultiPartPutObject(Key: str, Path: str, Header: dict = None, ProgressCallbac
             content_encoding       = Header.get('Content-Encoding'),
             content_language       = Header.get('Content-Language'),
             content_type           = Header.get('Content-Type'),
-            acl                    = tos.convert_acl_type(Header.get('X-Tos-Acl')) if Header.get('X-Tos-Acl') else None,
             server_side_encryption = Header.get('X-Tos-Server-Side-Encryption'),
             part_size              = Options['Resumable.BlockSize'],
             task_num               = Options['Resumable.Thread'],
-            data_transfer_listener = _AdaptCallback(ProgressCallback)
+            data_transfer_listener = _AdaptCallback(ProgressCallback),
+            **OmitEmptyKey({'acl': tos.convert_acl_type(Header.get('X-Tos-Acl')) if Header.get('X-Tos-Acl') else None}, ['Acl'])
         )
     except Exception as Error:
         Response['Ec'] = 50000; Response['Em'] = MakeErrorMessage(Error, Code = Response['Ec']); return Response
