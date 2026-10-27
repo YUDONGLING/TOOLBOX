@@ -4,6 +4,7 @@ alibabacloud_tea_util==0.3.11
 cryptography==41.0.1
 cos-python-sdk-v5==1.9.43
 DownloadKit==2.0.7
+esdk-obs-python==3.24.6.1
 fitz==0.0.1.dev2
 opencv_python==4.7.0.72
 opencv_python_headless==4.10.0.84
