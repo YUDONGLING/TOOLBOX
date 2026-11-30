@@ -1,4 +1,4 @@
-def MakeLog(Content: str, Path: str = 'Log/{{YYYY}}-{{MM}}-{{DD}}.txt') -> dict:
+def MakeLog(Content: str, Path: str = 'Log/{{YYYY}}-{{MM}}-{{DD}}.txt', Jsonl: bool = False) -> dict:
     '''
     Make Log File with Content, Support Magic Variables for Path. \n
 
@@ -39,7 +39,7 @@ def MakeLog(Content: str, Path: str = 'Log/{{YYYY}}-{{MM}}-{{DD}}.txt') -> dict:
 
     try:
         with portalocker.Lock(Path, 'a', encoding = 'utf-8') as File:
-            File.write('[%s] %s\n' % (time.strftime('%Y-%m-%d %H:%M:%S', TimeConst), Content))
+            File.write(Content + '\n' if Jsonl else '[%s] %s\n' % (time.strftime('%Y-%m-%d %H:%M:%S', TimeConst), Content))
         Response['Result'] = Path
     except Exception as Error:
         Response['Ec'] = 50002; Response['Em'] = MakeErrorMessage(Error, Code = Response['Ec']); return Response
