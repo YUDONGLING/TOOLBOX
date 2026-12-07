@@ -55,10 +55,13 @@ def MakeErrorMessage(Error: Exception, Code: any = None) -> str:
     import sys
 
     if hasattr(Error, '__traceback__') and Error.__traceback__:
-        Modu = os.path.relpath(
-            Error.__traceback__.tb_frame.f_code.co_filename,
-            start = os.path.dirname(os.path.abspath(sys.argv[0]))
-          ) or 'N/A'
+        try:
+            Modu = os.path.relpath(
+                Error.__traceback__.tb_frame.f_code.co_filename,
+                start = os.path.dirname(os.path.abspath(sys.argv[0]))
+              ) or 'N/A'
+        except ValueError:
+            Modu = Error.__traceback__.tb_frame.f_code.co_filename or 'N/A'
         Func = ('Function <%s>' % Error.__traceback__.tb_frame.f_code.co_name.replace('<module>', '')).replace('Function <>', 'N/A')
         Line = Error.__traceback__.tb_lineno or 'N/A'
     else:
